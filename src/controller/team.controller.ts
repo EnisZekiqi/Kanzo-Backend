@@ -3,7 +3,7 @@ import { TeamService } from "../service/team.service";
 export class TeamController {
     static async getTeam(req:Request,res:Response){
         try {
-             const userId = req.user?.id
+            const userId = (req as Request & { user?: { id?: string } }).user?.id;
              const page = parseInt(req.query.page as string,10) || 1
              const limit = parseInt(req.query.limit as string, 10) || 10;
              const search = (req.query.search as string) || ''
@@ -29,7 +29,7 @@ export class TeamController {
     }
     static async changeRole(req:Request,res:Response){
         try {
-          const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
           const {memberId,status} = req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -45,7 +45,7 @@ export class TeamController {
     }
     static async getMemberDashboard(req:Request,res:Response){
         try {
-         const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
           if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
@@ -65,7 +65,7 @@ export class TeamController {
     }
     static async getAdminDashboard(req:Request,res:Response){
         try {
-             const userId = req.user?.id
+            const userId = (req as Request & { user?: { id?: string } }).user?.id;
           if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;

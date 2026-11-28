@@ -1,8 +1,18 @@
 import { TaskRepository } from "../repository/task.repository";
+import { NotificationService } from "./notification.service";
 
 export class TaskService {
     static async createTask(userId:string,projectId:string,title:string,description:string,status:string,priority:string,assigneeId:string,dueDate:string){
         const result = await TaskRepository.createTask(userId,projectId,title,description,status,priority,assigneeId,dueDate)
+        if (result.assigneeId && result.companyId) {
+            await NotificationService.notifyTaskAssigned({
+                actorId: userId,
+                assigneeId: result.assigneeId,
+                companyId: result.companyId,
+                taskId: result.id,
+                taskTitle: result.title,
+            });
+        }
         return result
     }
     static async getProjects(userId: string) {
@@ -14,16 +24,16 @@ export class TaskService {
             projectDescription: string | null;
             members: Array<{
                 memberId: string;
-                memberFirstName: string;
-                memberLastName: string;
-                memberEmail: string;
+                memberFirstName: string | null;
+                memberLastName: string | null;
+                memberEmail: string | null;
             }>;
             tasks:Array<{
-                taskTitle:string,
-                taskDescription:string,
-                taskStatus:string,
-                taskPriority:string,
-                taskAssigned:string
+                taskTitle:string | null,
+                taskDescription:string | null,
+                taskStatus:string | null,
+                taskPriority:string | null,
+                taskAssigned:string | null
             }>
         }>();
 
@@ -59,7 +69,7 @@ export class TaskService {
             if (
             row.taskId &&
             !project.tasks.some(
-                (task) => task.taskId === row.taskId,
+                (task) => task?.taskId === row.taskId,
             )
             ) {
             project.tasks.push({
@@ -70,15 +80,6 @@ export class TaskService {
                 taskPriority: row.taskPriority,
                 taskAssigned: row.taskAssigned,
             });
-            }
-            if (row.taskTitle) {
-                project.tasks.push({
-                    taskTitle: row.taskTitle,
-                    taskDescription: row.taskDescription,
-                    taskStatus: row.taskStatus,
-                    taskPriority: row.taskPriority,
-                    taskAssigned: row.taskAssigned,
-                });
             }
         }
 
@@ -92,20 +93,20 @@ export class TaskService {
             projectName: string;
             projectDescription: string | null;
             assignedMember: {
-                memberId: string;
-                firstName: string;
-                lastName: string;
-                email: string;
+                memberId: string | null;
+                firstName: string | null;
+                lastName: string | null;
+                email: string | null;
             };
             tasks:Array<{
                 taskId:string,
-                taskTitle:string,
-                taskDescription:string,
-                taskStatus:string,
-                taskPriority:string,
-                taskAssigned:string,
-                taskDueDate:string,
-                taskPosition:string
+                taskTitle:string | null,
+                taskDescription:string | null,
+                taskStatus:string | null,
+                taskPriority:string | null,
+                taskAssigned:string | null,
+                taskDueDate:string | null,
+                taskPosition:number | null
             }>
         }>();
 
@@ -130,8 +131,13 @@ export class TaskService {
             }
 
             
-            if (row.taskTitle) {
-                project.tasks.push({
+            if (
+                row.taskId &&
+                !project?.tasks.some(
+                    (task) => task.taskId === row.taskId,
+                )
+            ) {
+                project?.tasks.push({
                     taskId:row.taskId,
                     taskTitle: row.taskTitle,
                     taskDescription: row.taskDescription,
@@ -148,6 +154,14 @@ export class TaskService {
     }
     static async changeStatus(userId:string,status:string,projectId:string,taskId:string){
         const result = await TaskRepository.changeStatus(userId,status,projectId,taskId)
+        await NotificationService.notifyTaskStatusChanged({
+            actorId: userId,
+            taskId: result.id,
+            taskTitle: result.taskTitle,
+            taskCreatorId: result.taskCreatorId,
+            companyId: result.companyId,
+            status: result.status,
+        });
         return result
     }
 }

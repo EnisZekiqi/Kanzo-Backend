@@ -4,7 +4,7 @@ import { SettingsService } from "../service/settings.service";
 export class SettingsController {
     static async editUser(req:Request,res:Response){
         try {
-         const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
          const {firstName,lastName,currentPassword,newPassword} = req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -25,7 +25,7 @@ export class SettingsController {
     }
     static async editCompany(req:Request,res:Response){
         try {
-         const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
          const {slug,domain,description,logoUrl}=req.body
 
         if (!userId) {

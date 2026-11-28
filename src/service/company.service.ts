@@ -1,5 +1,6 @@
 import { CompanyRepository } from "../repository/company.repository"
 import jwt from "jsonwebtoken";
+import { NotificationService } from "./notification.service";
 export class CompanyService {
    static async getDetails(userId:string){
     const result = await CompanyRepository.getDetails(userId)
@@ -76,6 +77,10 @@ export class CompanyService {
     }
 
     const pendingUser = await CompanyRepository.pendingUser(userId,companyId)
+    await NotificationService.notifyCompanyJoinRequested({
+        actorId: userId,
+        companyId,
+    });
     return pendingUser
 }
 static async getMembership(userId: string) {

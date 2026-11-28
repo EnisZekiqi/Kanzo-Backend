@@ -4,7 +4,7 @@ import { TaskService } from "../service/tasks.service";
 export class TasksController {
     static async createTask(req:Request,res:Response){
         try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
          const {projectId,title,description,status,priority,assigneeId,dueDate} = req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -24,7 +24,7 @@ export class TasksController {
     }
     static async getProjects(req:Request,res:Response){
         try {
-            const userId = req.user?.id
+            const userId = (req as Request & { user?: { id?: string } }).user?.id;
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
@@ -39,7 +39,7 @@ export class TasksController {
     }
     static async getProjectsMember(req:Request,res:Response){
         try {
-            const userId = req.user?.id
+            const userId = (req as Request & { user?: { id?: string } }).user?.id;
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
@@ -54,7 +54,7 @@ export class TasksController {
     }
     static async changeStatus(req:Request,res:Response){
         try {
-         const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
          const {status,projectId,taskId}=req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });

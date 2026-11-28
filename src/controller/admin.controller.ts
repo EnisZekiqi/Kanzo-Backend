@@ -4,7 +4,7 @@ import { AdminService } from "../service/admin.service";
 export class AdminController {
    static async getLink(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
@@ -17,7 +17,7 @@ export class AdminController {
    }
    static async approveAccess(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {id} =req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -35,7 +35,7 @@ export class AdminController {
    }
    static async rejectAccess(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {id} =req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -53,7 +53,7 @@ export class AdminController {
    }
    static async getProjects(req:Request,res:Response){
     try {
-         const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
@@ -66,7 +66,7 @@ export class AdminController {
    }
    static async getMemberProjects(req:Request,res:Response){
     try {
-         const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
@@ -79,7 +79,7 @@ export class AdminController {
    }
    static async createProject(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {name,description,inviteCode,key} = req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -104,7 +104,7 @@ export class AdminController {
    }
    static async archiveProjects(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {projectId}= req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -126,7 +126,7 @@ export class AdminController {
    }
    static async editProject(req:Request,res:Response){
     try {
-         const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {projectId,name,key,description,inviteCode}= req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -146,7 +146,7 @@ export class AdminController {
    }
    static async activeProject(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {projectId}= req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -168,7 +168,7 @@ export class AdminController {
    }
    static async deleteProject(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {projectId}= req.body
          if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -188,7 +188,7 @@ export class AdminController {
    }
    static async reArchive(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {projectId}= req.body
          if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -208,7 +208,7 @@ export class AdminController {
    }
    static async joinProject(req:Request,res:Response){
     try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {inviteCode} = req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });

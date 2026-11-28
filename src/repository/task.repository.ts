@@ -40,7 +40,10 @@ export class TaskRepository {
         dueDate,
         createdBy: userId,
       }).returning()
-      return task
+      return task ? {
+        ...task,
+        companyId: projectAccess[0].companyId,
+      } : task
      }
     )
     }
@@ -54,6 +57,7 @@ export class TaskRepository {
             memberFirstName: users.firstName,
             memberLastName: users.lastName,
             memberEmail: users.email,
+            taskId: tasks.id,
             taskTitle:tasks.title,
             taskDescription:tasks.description,
             taskStatus:tasks.status,
@@ -112,7 +116,10 @@ export class TaskRepository {
         )
         .leftJoin(
             projectMembers,
-            eq(projectMembers.projectId, projects.id),
+            and(
+                eq(projectMembers.projectId, projects.id),
+                eq(projectMembers.userId, userId),
+            ),
         )
         .leftJoin(
             users,
@@ -154,6 +161,22 @@ export class TaskRepository {
                 throw new Error("This user does not exist in the company and cannot change task");
                 
             }
+            const [taskContext] = await tx.select({
+                taskTitle: tasks.title,
+                taskCreatorId: tasks.createdBy,
+                companyId: projects.companyId,
+            })
+            .from(tasks)
+            .innerJoin(projects, eq(projects.id, tasks.projectId))
+            .where(and(
+                eq(tasks.id, taskId),
+                eq(tasks.projectId, projectId),
+            ))
+            .limit(1);
+
+            if (!taskContext) {
+                throw new Error("The task was not found in this project");
+            }
             const [changeStatus] = await tx.update(tasks).set({
                 status,
                 updatedAt: new Date()
@@ -169,7 +192,12 @@ export class TaskRepository {
                 throw new Error("The task was not found in this project or is not assigned to this user");
             }
 
-            return changeStatus
+            return {
+                ...changeStatus,
+                taskTitle: taskContext.taskTitle,
+                taskCreatorId: taskContext.taskCreatorId,
+                companyId: taskContext.companyId,
+            }
         })
     }
     static async deleteDone(){

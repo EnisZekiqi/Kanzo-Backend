@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { AdminRepository } from "../repository/admin.repository";
+import { NotificationService } from "./notification.service";
 
 export class AdminService {
     static async getLink(userId: string) {
@@ -74,6 +75,15 @@ export class AdminService {
             throw new Error("Only an active OWNER has access to this");
         }
         const approve = await AdminRepository.approveAccess(id)
+        if (approve) {
+            await NotificationService.notifyMembershipDecision({
+                actorId: userId,
+                recipientId: approve.userId,
+                companyId: approve.companyId,
+                approved: true,
+                membershipId: approve.id,
+            });
+        }
         return approve
     }
     static async rejectAccess(userId:string,id:string){
@@ -86,6 +96,15 @@ export class AdminService {
             throw new Error("Only an active OWNER has access to this");
         }
         const reject = await AdminRepository.rejectAccess(id)
+        if (reject) {
+            await NotificationService.notifyMembershipDecision({
+                actorId: userId,
+                recipientId: reject.userId,
+                companyId: reject.companyId,
+                approved: false,
+                membershipId: reject.id,
+            });
+        }
         return reject
     }
     static async getProjects(userId:string){
@@ -137,7 +156,7 @@ export class AdminService {
             }
 
             if (row.memberUserId) {
-                project.members.push({
+                project?.members.push({
                     userId: row.memberUserId,
                     firstName: row.memberFirstName,
                     lastName: row.memberLastName,
@@ -161,6 +180,14 @@ export class AdminService {
         const createdBy = owner.userId
         const companyId= owner.companyId
         const create = await AdminRepository.createProject(name,description,inviteCode,key,companyId,createdBy)
+        if (create) {
+            await NotificationService.notifyProjectCreated({
+                actorId: userId,
+                companyId,
+                projectId: create.id,
+                projectName: create.name,
+            });
+        }
         return create 
     }
     static async editProject(userId:string,projectId:string,name:string,key:string,description:string,inviteCode:string){
@@ -210,6 +237,13 @@ export class AdminService {
             
         }
         const addCode = await AdminRepository.joinProject(userId,inviteCode)
+        await NotificationService.notifyProjectJoined({
+            actorId: userId,
+            companyId: addCode.companyId,
+            projectId: addCode.projectId,
+            projectName: addCode.projectName,
+            projectCreatorId: addCode.projectCreatorId,
+        })
         return addCode
     }
 }

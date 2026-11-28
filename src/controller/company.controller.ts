@@ -4,7 +4,7 @@ import { CompanyService } from "../service/company.service";
 export class CompanyController {
     static async getDetails(req:Request,res:Response){
         try {
-        const userId = req.user?.id
+        const userId = (req as Request & { user?: { id?: string } }).user?.id;
         if (!userId) {
             res.status(401).json({ error: "Verification token is missing." });
             return;
@@ -17,7 +17,7 @@ export class CompanyController {
     }
     static async createCompany(req:Request,res:Response){
         try {
-        const userId = req.user?.id
+         const userId = (req as Request & { user?: { id?: string } }).user?.id;
         const {name,slug,domain,description,logoUrl} = req.body
         if (!userId) {
             res.status(401).json({ error: "Verification token is missing." });
@@ -48,7 +48,7 @@ export class CompanyController {
     }
     static async joinCompany(req:Request,res:Response){
         try {
-            const userId = req.user?.id
+            const userId = (req as Request & { user?: { id?: string } }).user?.id;
             const {tokenHash} = req.body
          if (!userId) {
             res.status(401).json({ error: "Verification token is missing." });

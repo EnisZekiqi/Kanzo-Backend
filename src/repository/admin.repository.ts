@@ -378,7 +378,7 @@ export class AdminRepository {
     }
 
     static async joinProject(userId:string,inviteCode:string){
-       await db.transaction(async (tx) => {
+       return await db.transaction(async (tx) => {
         const project = await tx
             .select()
             .from(projects)
@@ -399,9 +399,21 @@ export class AdminRepository {
             projectId: projectRow.id,
             userId:userId
             })
+            .onConflictDoNothing({
+                target: [projectMembers.projectId, projectMembers.userId],
+            })
             .returning();
 
-        return addProject[0];
+        if (!addProject[0]) {
+            throw new Error("You are already a member of this project");
+        }
+
+        return {
+            ...addProject[0],
+            companyId: projectRow.companyId,
+            projectName: projectRow.name,
+            projectCreatorId: projectRow.createdBy,
+        };
         });
     }
 }
