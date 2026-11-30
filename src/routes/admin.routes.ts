@@ -20,8 +20,13 @@ export const verifyAccess = (
 
   try {
     const verified = jwt.verify(accessToken, process.env.JWT_SECRET!);
+    if (typeof verified === "string" || verified.purpose !== "authenticated-session") {
+      return res.status(401).json({
+        message: "Invalid access token",
+      });
+    }
 
-    (req as Request & { user?: unknown }).user = verified;
+    req.user = verified;
     next();
   } catch {
     return res.status(401).json({

@@ -22,8 +22,13 @@ export const verifyCompany = (
 
   try {
     const verified = jwt.verify(companyToken, process.env.JWT_SECRET!);
+    if (typeof verified === "string" || verified.purpose !== "company-onboarding") {
+      return res.status(401).json({
+        message: "Invalid company onboarding token",
+      });
+    }
 
-    req.user = verified as any;
+    req.user = verified;
     next();
   } catch {
     return res.status(401).json({

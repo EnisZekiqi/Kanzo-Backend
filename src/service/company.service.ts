@@ -1,6 +1,7 @@
 import { CompanyRepository } from "../repository/company.repository"
 import jwt from "jsonwebtoken";
 import { NotificationService } from "./notification.service";
+import { SessionService } from "./session.service";
 export class CompanyService {
    static async getDetails(userId:string){
     const result = await CompanyRepository.getDetails(userId)
@@ -46,7 +47,8 @@ export class CompanyService {
             jwtSecret,
             { expiresIn: "1hr" },
          ); 
-    return { ...result, token };
+       const refreshToken = await SessionService.createRefreshSession(userId);
+    return { ...result, token, refreshToken };
    }
    static async getDashboardSession(userId:string){
     const membership = await CompanyRepository.getActiveMembership(userId);

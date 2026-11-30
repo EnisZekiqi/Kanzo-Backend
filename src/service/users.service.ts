@@ -3,6 +3,7 @@ import { UsersRepository } from "../repository/users.repository";
 import { hashPassword, verifyPassword } from "../utils/password";
 import jwt from "jsonwebtoken";
 import { CompanyRepository } from "../repository/company.repository";
+import { SessionService } from "./session.service";
 
 export class UsersService{
     static async createUser(firstName: string, lastName: string, email: string, password: string){
@@ -24,6 +25,7 @@ export class UsersService{
         const token = jwt.sign(
       {
         id: result.id,
+        purpose: "email-verification",
       },
       jwtSecret,
       { expiresIn: "15min" },
@@ -44,12 +46,12 @@ export class UsersService{
         if (todayDate >= findUser.expiresAt) {
             throw new Error("Expiration time has passed , try again!");
         }
+        if (findUser.attempts >= 5) {
+        throw new Error("Too many attempts");
+        }
         if (code !== findUser.codeHash) {
             await UsersRepository.attempts(userId)
             throw new Error("Wrong Otp Code , try again");
-        }
-        if (findUser.attempts >= 5) {
-        throw new Error("Too many attempts");
         }
         const jwtSecret = process.env.JWT_SECRET;
             if (!jwtSecret) {
@@ -99,9 +101,39 @@ export class UsersService{
         jwtSecret,
         { expiresIn: "60min" },
        );
+       if (!member) {
+         return { next: "company-onboarding" as const, token };
+       }
 
-       return member
-         ? { next: "dashboard" as const, token, member }
-         : { next: "company-onboarding" as const, token };
+       const refreshToken = await SessionService.createRefreshSession(member.userId);
+       return { next: "dashboard" as const, token, refreshToken, member };
+    }
+    static async logOut(refreshToken?:string){
+        if (refreshToken) {
+            await SessionService.revokeRefreshToken(refreshToken)
+        }
+    }
+}
+export class RefreshService{
+    static async rotateAccessToken(refreshToken:string){
+         if (!process.env.JWT_SECRET) {
+            throw new Error('JWT_SECRET is missing.');
+        }
+
+        const { userId, refreshToken: newRefreshToken } =
+            await SessionService.rotateRefreshToken(refreshToken);
+        const member = await CompanyRepository.getJoinedMember(userId);
+        if (!member) {
+            await SessionService.revokeRefreshToken(newRefreshToken);
+            throw new Error('User no longer has an active membership.');
+        }
+
+        const newAccessToken = jwt.sign(
+            { id: userId, purpose: "authenticated-session" },
+            process.env.JWT_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        return { newAccessToken, newRefreshToken };
     }
 }

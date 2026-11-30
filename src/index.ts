@@ -1,4 +1,4 @@
-import express, { Application} from 'express';
+import express, { Application, NextFunction, Request, Response } from 'express';
 import { createServer } from 'node:http';
 import 'dotenv/config';
 import cors from 'cors';
@@ -21,9 +21,42 @@ import { NotificationRepository } from './repository/notification.repository';
 
 const app: Application = express();
 const httpServer = createServer(app);
+const csrfTrustedOrigins = new Set(
+  (
+    process.env.CSRF_TRUSTED_ORIGINS ||
+    process.env.CORS_ORIGINS ||
+    "http://localhost:5173"
+  )
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean)
+);
+const unsafeMethods = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function verifyTrustedOrigin(
+  req: Request,
+  res: Response,
+  next: NextFunction
+) {
+  // GET, HEAD, and OPTIONS do not normally change server state.
+  if (!unsafeMethods.has(req.method)) {
+    return next();
+  }
+
+  const origin = req.get("origin");
+
+  // Reject state-changing requests without an Origin header.
+  if (!origin || !csrfTrustedOrigins.has(origin)) {
+    return res.status(403).json({
+      message: "Forbidden: invalid request origin",
+    });
+  }
+
+  next();
+}
 const PORT = process.env.PORT || 5555;
 const corsOptions = {
-  origin: "http://localhost:5173",
+  origin: Array.from(csrfTrustedOrigins),
   credentials: true,
 };
 
@@ -32,10 +65,25 @@ export const io = new Server(httpServer, {
 });
 
 //// Security Middlewares
+app.use(verifyTrustedOrigin);
 app.use(express.json());
 app.use(cookieParser());
 app.use(helmet());
-app.use(cors(corsOptions));
+app.use(cors({
+  origin: (origin: string | undefined, callback: (error: Error | null, allowed?: boolean) => void) => {
+    // Allow tools such as curl or server-to-server requests if desired.
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    if (csrfTrustedOrigins.has(origin)) {
+      return callback(null, true);
+    }
+
+    return callback(new Error("Origin not allowed by CORS"));
+  },
+  credentials: true,
+}));
 
 function getCookie(cookieHeader: string | undefined, name: string) {
   if (!cookieHeader) {
@@ -51,6 +99,11 @@ function getCookie(cookieHeader: string | undefined, name: string) {
 }
 
 io.use((socket, next) => {
+  const origin = socket.handshake.headers.origin;
+  if (!origin || !csrfTrustedOrigins.has(origin)) {
+    return next(new Error('Origin not allowed'));
+  }
+
   const accessToken = getCookie(socket.handshake.headers.cookie, 'accessToken');
 
   if (!accessToken) {
@@ -60,7 +113,11 @@ io.use((socket, next) => {
   try {
     const payload = jwt.verify(accessToken, process.env.JWT_SECRET!);
 
-    if (typeof payload === 'string' || !('id' in payload)) {
+    if (
+      typeof payload === 'string' ||
+      typeof payload.id !== 'string' ||
+      payload.purpose !== 'authenticated-session'
+    ) {
       return next(new Error('Invalid access token'));
     }
 

@@ -1,5 +1,6 @@
 import { Request,Response } from "express";
 import { CompanyService } from "../service/company.service";
+import { REFRESH_TOKEN_TTL_MS } from "../service/session.service";
 
 export class CompanyController {
     static async getDetails(req:Request,res:Response){
@@ -41,7 +42,15 @@ export class CompanyController {
         path: "/",
         maxAge: 60 * 60 * 1000,
       })
-        return res.status(200).json(result);
+        res.cookie("refreshToken", result.refreshToken, {
+            httpOnly: true,
+            sameSite: "strict",
+            secure: isProduction,
+            path: "/",
+            maxAge: REFRESH_TOKEN_TTL_MS,
+        });
+        const { token: _token, refreshToken: _refreshToken, ...response } = result;
+        return res.status(200).json(response);
         } catch (error) {
             res.status(500).json({ error: 'Internal server error' })
         }

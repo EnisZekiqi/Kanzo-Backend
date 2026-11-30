@@ -1,8 +1,9 @@
 import { Router,Request, Response,NextFunction } from "express";
-import { UsersController } from "../controller/users.controller";
+import { RefreshController, UsersController } from "../controller/users.controller";
 import { loginSchema, registerSchema, verifySchema } from "../schema/loginSchema";
 import jwt from "jsonwebtoken"
 import { verifyCompany } from "./company.route";
+import { refreshLimiter } from "../middleware/rateLimi";
 export const usersRouter = Router();
 
 export const verifyOtp = (
@@ -20,6 +21,11 @@ export const verifyOtp = (
 
   try {
     const verified = jwt.verify(verifyToken, process.env.JWT_SECRET!);
+    if (typeof verified === "string" || verified.purpose !== "email-verification") {
+      return res.status(401).json({
+        message: "Invalid verification token",
+      });
+    }
 
     req.user = verified as any;
     next();
@@ -64,5 +70,5 @@ usersRouter.post('/users/login',
 	req.body = result.data;
 	next();
 },UsersController.logIn)
-
+usersRouter.post('/users/refresh', refreshLimiter, RefreshController.Refresh)
 usersRouter.post('/users/logout',UsersController.logout)
