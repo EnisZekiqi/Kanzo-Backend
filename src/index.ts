@@ -18,6 +18,9 @@ import { Server } from 'socket.io';
 import jwt, { JwtPayload } from 'jsonwebtoken';
 import { notificationsRouter } from './routes/notification.routes';
 import { NotificationRepository } from './repository/notification.repository';
+import { httpResponseUtil } from './utils/http-response.util';
+import { HTTP_STATUS } from './utils/http-status';
+import { AppError } from './utils/app.error';
 
 const app: Application = express();
 const httpServer = createServer(app);
@@ -179,6 +182,30 @@ app.use("/api", notificationsRouter);
 app.use((req, res) => {
   res.status(404).json({
     message: "Route not found",
+  });
+});
+app.use((error: unknown, req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  // errors you threw on purpose
+  if (error instanceof AppError) {
+    httpResponseUtil.error({ res, statusCode: error.statusCode, message: error.message });
+    return;
+  }
+
+  // broken JSON in the request body
+  if ((error as { type?: string })?.type === 'entity.parse.failed') {
+    httpResponseUtil.error({ res, statusCode: HTTP_STATUS.BAD_REQUEST, message: 'Invalid JSON' });
+    return;
+  }
+
+  console.error('Unhandled application error:', error);
+  httpResponseUtil.error({
+    res,
+    statusCode: HTTP_STATUS.INTERNAL_SERVER_ERROR,
+    message: 'Internal server error',
   });
 });
 

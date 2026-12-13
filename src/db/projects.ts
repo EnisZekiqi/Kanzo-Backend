@@ -6,6 +6,7 @@ import {
   timestamp,
   pgEnum,
   uniqueIndex,
+  index
 } from "drizzle-orm/pg-core";
 
 import { companies } from "./company";
@@ -58,10 +59,18 @@ export const projects = pgTable(
     })
   },
   (table) => [
-    uniqueIndex("projects_company_key_unique").on(
-      table.companyId,
-      table.key
-    ),
+    uniqueIndex("projects_company_invite_code_unique").on(
+  table.companyId,
+  table.inviteCode
+),
+index("projects_company_status_idx").on(
+  table.companyId,
+  table.status
+),
+index("projects_status_deletion_scheduled_idx").on(
+  table.status,
+  table.deletionScheduledAt
+)
   ]
 );
 
@@ -95,5 +104,9 @@ export const projectMembers = pgTable(
       table.projectId,
       table.userId
     ),
+    index("project_members_user_project_idx").on(
+  table.userId,
+  table.projectId
+)
   ]
 );

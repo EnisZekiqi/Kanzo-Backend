@@ -2,6 +2,7 @@ import { db } from "../db";
 import {emailVerificationTokens, users} from "../db/schema";
 import { and, eq, isNull, lt, sql } from "drizzle-orm";
 import { randomUUID } from 'crypto';
+import { createUser } from "../service/users.service";
 
 export class UsersRepository{
     static async findUser(userId:string){
@@ -25,15 +26,15 @@ export class UsersRepository{
         const user = await db.select().from(users).where(eq(users.email,email)).limit(1);
         return user[0];
     }
-    static async createUser(firstName:string,lastName:string,email:string,passwordHash:string,codeHash:string,expiresCode:Date){
+    static async createUser(input:createUser,passwordHash:string,codeHash:string,expiresCode:Date){
         return db.transaction(async(tx)=>{
         const [newUser] = await tx
             .insert(users)
             .values({
-                firstName,
-                lastName,
-                email,
-                passwordHash,
+                firstName: input.firstName,
+                lastName: input.lastName,
+                email: input.email,
+                passwordHash
             })
             .returning({ id: users.id })
        

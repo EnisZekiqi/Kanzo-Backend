@@ -4,9 +4,11 @@ import { companyMembers } from "../db/company";
 import { projectMembers, projects } from "../db/projects";
 import { tasks } from "../db/tasks";
 import { users } from "../db/schema";
+import { CreateTaskInput } from "../service/tasks.service";
+import { CreateTask, getProjects } from "../utils/responseType";
 
 export class TaskRepository {
-    static async createTask(userId:string,projectId:string,title:string,description:string,status:string,priority:string,assigneeId:string,dueDate:string){
+    static async createTask(userId:string,input:CreateTaskInput):Promise<CreateTask>{
      return await db.transaction(async(tx)=>{
         const projectAccess = await tx.select({
         projectId:projects.id,
@@ -19,7 +21,7 @@ export class TaskRepository {
             eq(companyMembers.userId,userId),
             eq(companyMembers.status,'ACTIVE'),
             inArray(companyMembers.role, ["OWNER", "ADMIN"]),
-            eq(projects.id,projectId),
+            eq(projects.id,input.projectId),
             eq(projects.status,'ACTIVE')
         )
       ).limit(1)
@@ -31,13 +33,7 @@ export class TaskRepository {
 
       const [task]=await tx.insert(tasks).
       values({
-        projectId,
-        title,
-        description,
-        status,
-        priority,
-        assigneeId,
-        dueDate,
+        ...input,
         createdBy: userId,
       }).returning()
       return task ? {

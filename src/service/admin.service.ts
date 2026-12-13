@@ -111,14 +111,14 @@ export class AdminService {
         const rows = await AdminRepository.getProjects(userId)
         const projects = new Map<string, {
             companyId: string;
-            projectId: string;
-            name: string;
+            projectId: string ;
+            name: string ;
             description: string | null;
-            projectStatus: "ACTIVE" | "ARCHIVED";
+            projectStatus: "ACTIVE" | "ARCHIVED" | "PENDING_DELETION";
             createdBy: string;
-            key: string;
-            inviteCode:string;
-            deletionAt:string;
+            key: string ;
+            inviteCode:string | null;
+            deletionAt: Date | null;
             members: Array<{
                 userId: string;
                 firstName: string | null;

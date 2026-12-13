@@ -1,9 +1,15 @@
+import z from "zod";
 import { TaskRepository } from "../repository/task.repository";
 import { NotificationService } from "./notification.service";
+import { createTaskSchema } from "../schema/tasksSchema";
+import { CreateTask, getProjects, getProjectsMember } from "../utils/responseType";
+
+
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 
 export class TaskService {
-    static async createTask(userId:string,projectId:string,title:string,description:string,status:string,priority:string,assigneeId:string,dueDate:string){
-        const result = await TaskRepository.createTask(userId,projectId,title,description,status,priority,assigneeId,dueDate)
+    static async createTask(userId:string,input:CreateTaskInput):Promise<CreateTask>{
+        const result = await TaskRepository.createTask(userId,input)
         if (result.assigneeId && result.companyId) {
             await NotificationService.notifyTaskAssigned({
                 actorId: userId,
@@ -15,7 +21,7 @@ export class TaskService {
         }
         return result
     }
-    static async getProjects(userId: string) {
+    static async getProjects(userId: string):Promise<getProjects[]> {
         const result = await TaskRepository.getProjects(userId);
 
         const projectMap = new Map<string, {
@@ -29,6 +35,7 @@ export class TaskService {
                 memberEmail: string | null;
             }>;
             tasks:Array<{
+                taskId:string | null,
                 taskTitle:string | null,
                 taskDescription:string | null,
                 taskStatus:string | null,
@@ -85,7 +92,7 @@ export class TaskService {
 
         return Array.from(projectMap.values());
     }
-    static async getProjectsMember(userId: string) {
+    static async getProjectsMember(userId: string):Promise<getProjectsMember[]> {
         const result = await TaskRepository.getProjectsMember(userId);
 
         const projectMap = new Map<string, {

@@ -4,6 +4,8 @@ import { RefreshService, UsersService } from "../service/users.service";
 import { CompanyService } from "../service/company.service";
 import { CompanyRepository } from "../repository/company.repository";
 import { REFRESH_TOKEN_TTL_MS } from "../service/session.service";
+import { httpResponseUtil } from "../utils/http-response.util";
+import { HTTP_STATUS } from "../utils/http-status";
 
 const isProduction = process.env.NODE_ENV === "production";
 const accessCookieOptions = {
@@ -29,12 +31,8 @@ const clearCookieOptions = {
 
 export class UsersController {
    static async createUser(req:Request,res:Response){
-   try{
-    const { firstName, lastName, email, password } = req.body;
-    if (!firstName || !lastName || !email || !password) {
-        return res.status(400).json({ error: "Missing required fields" });
-    }
-    const newUser = await UsersService.createUser(firstName,lastName,email,password);
+    
+    const newUser = await UsersService.createUser(req.body);
       res.cookie("verifyToken", newUser.token, {
         httpOnly: true,
         sameSite: "strict",
@@ -44,14 +42,16 @@ export class UsersController {
       });
 
     const { token: _token, ...response } = newUser;
-    return res.status(201).json(response);
-   } catch (error) {
-  console.error("createUser failed:", error);
-  return res.status(500).json({ error: "Internal server error" });
-}
+     httpResponseUtil.success({
+       res,
+      statusCode: HTTP_STATUS.CREATED,
+       message: 'User created successfully',
+      data: response,
+      });
+      
    }
    static async verifyEmail(req:Request,res:Response){
-    try{
+   
      const userId = req.user?.id
      if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
@@ -80,10 +80,13 @@ export class UsersController {
         maxAge: 60 * 60 * 1000,
       });
       const { token: _token, ...response } = result;
-      return res.status(201).json(response);
-    }catch(error){
-    res.status(500).json({ error: 'Internal server error' })
-    }
+       httpResponseUtil.success({
+       res,
+      statusCode: HTTP_STATUS.OK,
+       message: 'User verified successfully',
+      data: response,
+      });
+    
    }
 
    static async getSession(req: Request, res: Response) {
@@ -151,7 +154,7 @@ export class UsersController {
   });
 }
 static async logIn(req: Request, res: Response){
-try {
+
   const {email,password}=req.body
 
  if (!email || !password) {
@@ -181,17 +184,16 @@ try {
    }
 
    const { token: _token,refreshToken: _refreshToken , ...response } = result;
-   return res.status(200).json(response);
-} catch (error) {
-  if (error instanceof Error && error.message === "Invalid email or password") {
-    return res.status(401).json({ error: error.message });
-  }
-  console.error("login failed:", error);
-  return res.status(500).json({ error: 'Internal server error' });
-}
+      httpResponseUtil.success({
+       res,
+      statusCode: HTTP_STATUS.ACCEPTED,
+       message: 'User logged in successfully',
+      data: response,
+      });
+
 }
 static async logout(req: Request, res: Response){
-try {
+
   await UsersService.logOut(req.cookies?.refreshToken)
   res.clearCookie("accessToken", {
     ...clearCookieOptions,
@@ -200,9 +202,7 @@ try {
   res.clearCookie("companyToken", clearCookieOptions);
   res.clearCookie("verifyToken", clearCookieOptions);
   res.status(200).json({message:"Logged out successfully!"});
-} catch (error) {
-  return res.status(500).json({ error: 'Internal server error' });
-}
+
 }
 }
 

@@ -3,7 +3,14 @@ import { RefreshController, UsersController } from "../controller/users.controll
 import { loginSchema, registerSchema, verifySchema } from "../schema/loginSchema";
 import jwt from "jsonwebtoken"
 import { verifyCompany } from "./company.route";
-import { refreshLimiter } from "../middleware/rateLimi";
+import {
+  loginIdentityLimiter,
+  loginIpIdentityLimiter,
+  otpIpIdentityLimiter,
+  refreshLimiter,
+  registrationIdentityLimiter,
+  registrationIpIdentityLimiter,
+} from "../middleware/rateLimi";
 export const usersRouter = Router();
 
 export const verifyOtp = (
@@ -36,7 +43,10 @@ export const verifyOtp = (
   }
 };
 
-usersRouter.post('/users', (req: Request, res: Response, next: NextFunction) => {
+usersRouter.post('/users',
+  registrationIdentityLimiter,
+  registrationIpIdentityLimiter,
+  (req: Request, res: Response, next: NextFunction) => {
 	const result = registerSchema.safeParse(req.body);
 
 	if (!result.success) {
@@ -47,7 +57,10 @@ usersRouter.post('/users', (req: Request, res: Response, next: NextFunction) => 
 	next();
 }, UsersController.createUser);
 
-usersRouter.patch('/users/verify',verifyOtp,(req: Request, res: Response, next: NextFunction) => {
+usersRouter.patch('/users/verify',
+  otpIpIdentityLimiter,
+  verifyOtp,
+  (req: Request, res: Response, next: NextFunction) => {
 	const result = verifySchema.safeParse(req.body);
 
 	if (!result.success) {
@@ -60,6 +73,8 @@ usersRouter.patch('/users/verify',verifyOtp,(req: Request, res: Response, next: 
 
 usersRouter.get('/session',UsersController.getSession)
 usersRouter.post('/users/login',
+  loginIdentityLimiter,
+  loginIpIdentityLimiter,
   (req: Request, res: Response, next: NextFunction) => {
 	const result = loginSchema.safeParse(req.body);
 

@@ -7,9 +7,11 @@ import {
   timestamp,
   uniqueIndex,
    pgEnum,
+   index
 } from "drizzle-orm/pg-core";
 
 import { users } from "./schema";
+
 
 export const companies = pgTable(
   "companies",
@@ -146,9 +148,15 @@ export const companyMembers = pgTable(
       .notNull(),
   },
   (table) => [
-    uniqueIndex("company_members_company_user_unique").on(
-      table.companyId,
-      table.userId
-    ),
+      index("company_members_user_status_role_idx").on(
+    table.userId,
+    table.status,
+    table.role
+  ),
+  index("company_members_company_status_role_idx").on(
+  table.companyId,
+  table.status,
+  table.role
+)
   ]
 );

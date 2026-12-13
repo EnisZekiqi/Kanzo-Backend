@@ -4,23 +4,26 @@ import { hashPassword, verifyPassword } from "../utils/password";
 import jwt from "jsonwebtoken";
 import { CompanyRepository } from "../repository/company.repository";
 import { SessionService } from "./session.service";
+import z from "zod";
+import { registerSchema } from "../schema/loginSchema";
+import { AppError } from "../utils/app.error";
 
+export type createUser = z.infer<typeof registerSchema>
 export class UsersService{
-    static async createUser(firstName: string, lastName: string, email: string, password: string){
-        const existingUser = await UsersRepository.findByEmail(email);
+    static async createUser(input:createUser){
+        const existingUser = await UsersRepository.findByEmail(input.email);
         if(existingUser) {
-            throw new Error("User already exists");
+            throw new AppError(409, "User with this email already exists");
         }
-
-        const passwordHash = await hashPassword(password);
+        const passwordHash = await hashPassword(input.password);
         const codeHash = randomInt(100000, 1000000).toString();
         const expiresCode = new Date(Date.now() + 15 * 60 * 1000);
        
          const jwtSecret = process.env.JWT_SECRET;
             if (!jwtSecret) {
-            throw new Error("JWT_SECRET is not configured.");
+            throw new AppError(500, "JWT_SECRET is not configured.");
             } 
-        const result = await UsersRepository.createUser(firstName,lastName,email,passwordHash,codeHash,expiresCode);
+        const result = await UsersRepository.createUser(input,passwordHash,codeHash,expiresCode);
        
         const token = jwt.sign(
       {
@@ -37,25 +40,25 @@ export class UsersService{
         const users = await UsersRepository.findUser(userId)
         const findUser = users[0]
         if(!findUser){
-            throw new Error("User was not found!");
+            throw new AppError(404, "User was not found!");
         }
         if (findUser.usedAt) {
-        throw new Error("Email is already verified");
+        throw new AppError(400, "Email is already verified");
         }
         const todayDate = new Date()
         if (todayDate >= findUser.expiresAt) {
-            throw new Error("Expiration time has passed , try again!");
+            throw new AppError(400, "Expiration time has passed , try again!");
         }
         if (findUser.attempts >= 5) {
-        throw new Error("Too many attempts");
+        throw new AppError(429, "Too many attempts");
         }
         if (code !== findUser.codeHash) {
             await UsersRepository.attempts(userId)
-            throw new Error("Wrong Otp Code , try again");
+            throw new AppError(400, "Wrong Otp Code , try again");
         }
         const jwtSecret = process.env.JWT_SECRET;
             if (!jwtSecret) {
-            throw new Error("JWT_SECRET is not configured.");
+            throw new AppError(500, "JWT_SECRET is not configured.");
             } 
         const verified = await UsersRepository.verifyEmail(userId)
          const token = jwt.sign(
@@ -71,15 +74,15 @@ export class UsersService{
     static async logIn(email:string,password:string){
         const user = await UsersRepository.findByEmail(email)
         if (!user) {
-            throw new Error("Invalid email or password");
+            throw new AppError(400, "Invalid email or password");
         }
         const passwordResult = await verifyPassword(password, user.passwordHash)
         if (!passwordResult) {
-             throw new Error("Invalid email or password");
+             throw new AppError(400, "Invalid email or password");
         }
         const jwtSecret = process.env.JWT_SECRET;
             if (!jwtSecret) {
-            throw new Error("JWT_SECRET is not configured.");
+            throw new AppError(500, "JWT_SECRET is not configured.");
        } 
        if (user.emailVerifiedAt === null) {
          const codeHash = randomInt(100000, 1000000).toString();
@@ -117,7 +120,7 @@ export class UsersService{
 export class RefreshService{
     static async rotateAccessToken(refreshToken:string){
          if (!process.env.JWT_SECRET) {
-            throw new Error('JWT_SECRET is missing.');
+            throw new AppError(500, "JWT_SECRET is not configured.");
         }
 
         const { userId, refreshToken: newRefreshToken } =
@@ -125,7 +128,7 @@ export class RefreshService{
         const member = await CompanyRepository.getJoinedMember(userId);
         if (!member) {
             await SessionService.revokeRefreshToken(newRefreshToken);
-            throw new Error('User no longer has an active membership.');
+            throw new AppError(400, "User no longer has an active membership.");
         }
 
         const newAccessToken = jwt.sign(
