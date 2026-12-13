@@ -1,4 +1,5 @@
 import { TeamRepository } from "../repository/team.repository"
+import { Activity, Attention, getCompletion, MemberProject, Upcoming } from "../utils/responseType"
 
 export class TeamService {
     static async getTeam(userId:string,page:number,limit:number,search:string){
@@ -30,23 +31,23 @@ export class TeamService {
         const taskCompletition = await TeamRepository.getTaskCompletition(userId)
         return taskCompletition
     }
-    static async getUpcomingDeadlines(userId:string){
+    static async getUpcomingDeadlines(userId:string):Promise<Upcoming>{
         const upcoming = await TeamRepository.getUpcomingDeadlines(userId)
         return upcoming
     }
-    static async getMemberProjects(userId:string){
+    static async getMemberProjects(userId:string):Promise<MemberProject>{
         const memberProject = await TeamRepository.getMemberProjects(userId)
         return memberProject
     }
-    static async getCompletion(userId:string){
+    static async getCompletion(userId:string):Promise<getCompletion>{
         const completion = await TeamRepository.getTaskCompletion(userId)
         return completion
     }
-    static async getAttention(userId:string){
+    static async getAttention(userId:string):Promise<Attention>{
         const attention = await TeamRepository.getAttention(userId)
         return attention
     }
-    static async getActivity(userId:string){
+    static async getActivity(userId:string):Promise<Activity>{
         const activity = await TeamRepository.getActivity(userId)
         return activity
     }

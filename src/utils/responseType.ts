@@ -56,3 +56,68 @@ export type getProjectsMember= {
  taskPosition: number | null;
  }[];
 }
+
+export type getCompletion ={
+ tasks: {
+ id: string;
+ projectId: string;
+ title: string;
+ description: string | null;
+ status: "TODO" | "IN_PROGRESS" | "DONE";
+ priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+ createdBy: string;
+ assigneeId: string | null;
+ dueDate: string | null;
+ position: number;
+ completedAt: Date | null;
+ createdAt: Date;
+ updatedAt: Date;
+ };
+ company_members: {
+ id: string;
+ companyId: string;
+ userId: string;
+ role: "OWNER" | "ADMIN" | "MEMBER";
+ status: "ACTIVE" | "PENDING" | "REJECTED";
+ joinedAt: Date | null;
+ createdAt: Date;
+ updatedAt: Date;
+ } | null;
+}[]
+
+export type Attention= {
+ projectName: string;
+ projectStatus: "ACTIVE" | "ARCHIVED" | "PENDING_DELETION";
+ tasksTitle: string;
+ taskStatus: "TODO" | "IN_PROGRESS" | "DONE";
+ tasksDueDate: string | null;
+ companyId: string;
+}[]
+
+export type Activity= {
+ taskId: string;
+ taskTitle: string;
+ taskStatus: "TODO" | "IN_PROGRESS" | "DONE";
+ taskUpdatedAt: Date;
+ projectName: string;
+ companyId: string;
+}[]
+
+export type Upcoming= {
+ taskId: string;
+ taskTitle: string;
+ taskDescription: string | null;
+ taskStatus: "TODO" | "IN_PROGRESS" | "DONE";
+ taskPriority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+ taskAssigned: string | null;
+ taskDueDate: string | null;
+ taskPosition: number;
+}[]
+
+export type MemberProject= {
+ projectId: string;
+ projectName: string;
+ projectsDescription: string | null;
+ joinedAt: Date;
+ taskCount: number;
+}[]

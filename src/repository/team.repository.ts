@@ -4,6 +4,7 @@ import { companies, companyMembers } from "../db/company";
 import { users } from "../db/schema";
 import { projects, projectMembers } from "../db/projects";
 import { tasks } from "../db/tasks";
+import { Upcoming } from "../utils/responseType";
 
 
 export class TeamRepository {
@@ -137,7 +138,7 @@ export class TeamRepository {
             statusCounts,
         }
     }
-    static async getUpcomingDeadlines(userId:string){
+    static async getUpcomingDeadlines(userId:string):Promise<Upcoming>{
         const result = await db.select({
              taskId:tasks.id,
             taskTitle:tasks.title,
