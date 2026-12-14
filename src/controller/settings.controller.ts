@@ -1,45 +1,38 @@
 import { Request, Response } from "express";
 import { SettingsService } from "../service/settings.service";
+import { HTTP_STATUS } from "../utils/http-status";
+import { httpResponseUtil } from "../utils/http-response.util";
 
 export class SettingsController {
     static async editUser(req:Request,res:Response){
-        try {
+        
          const userId = (req as Request & { user?: { id?: string } }).user?.id;
-         const {firstName,lastName,currentPassword,newPassword} = req.body
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
         }
-        const result = await SettingsService.editUser(userId, {
-            firstName,
-            lastName,
-            currentPassword,
-            newPassword,
-        })
-            return res.status(200).json(result)
-        } catch (error) {
-        return res.status(500).json({
-            error: error instanceof Error ? error.message : "Internal server error",
+        const result = await SettingsService.editUser(userId,req.body)
+       httpResponseUtil.success({
+         res,
+         statusCode: HTTP_STATUS.OK,
+          message: 'User was edited successfully',
+        data: result,
         });
-        }
+       
     }
     static async editCompany(req:Request,res:Response){
-        try {
+        
          const userId = (req as Request & { user?: { id?: string } }).user?.id;
-         const {slug,domain,description,logoUrl}=req.body
-
         if (!userId) {
         res.status(401).json({ error: "Verification token is missing." });
         return;
         }
-        const result = await SettingsService.editCompany(userId,{
-            slug,domain,description,logoUrl
-        })
-        return res.status(200).json(result)
-        } catch (error) {
-           return res.status(500).json({
-            error: error instanceof Error ? error.message : "Internal server error",
-        }); 
-        }
+        const result = await SettingsService.editCompany(userId,req.body)
+        httpResponseUtil.success({
+         res,
+         statusCode: HTTP_STATUS.OK,
+          message: 'Company was edited successfully',
+        data: result,
+        });
     }
 }

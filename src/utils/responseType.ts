@@ -121,3 +121,15 @@ export type MemberProject= {
  joinedAt: Date;
  taskCount: number;
 }[]
+
+export type EditCompany={
+ id: string;
+ name: string;
+ slug: string;
+ domain: string | null;
+ description: string | null;
+ logoUrl: string | null;
+ createdBy: string;
+ createdAt: Date;
+ updatedAt: Date;
+}[]
