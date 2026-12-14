@@ -4,8 +4,11 @@ import { eq,and, or, exists, sql, lte, inArray } from "drizzle-orm";
 import { users } from "../db/schema";
 import { projectMembers, projects } from "../db/projects";
 import { from } from "node:stream/iter";
+import { Owner } from "../utils/responseType";
+import { createProject, editProject } from "../service/admin.service";
+import { AppError } from "../utils/app.error";
 export class AdminRepository {
-    static async getOwner(userId:string){
+    static async getOwner(userId:string):Promise<Owner | null>{
        const result = await db
     .select()
     .from(companyMembers)
@@ -162,7 +165,7 @@ export class AdminRepository {
         ))
         return result
     }
-    static async createProject(name:string,description:string,inviteCode:string,key:string,companyId:string,createdBy:string){
+    static async createProject(input:createProject,companyId:string,createdBy:string){
      const result = await db.transaction(async (tx) => {
         await tx
             .select()
@@ -179,14 +182,11 @@ export class AdminRepository {
             ));
 
         if (Number(count) >= 10) {
-            throw new Error("Maximum active project limit reached");
+            throw new AppError(403, "Maximum active project limit reached");
         }
           const inserted = await tx.insert(projects).values({
         companyId,
-        name,
-        description,
-        inviteCode,
-        key,
+        ...input,
         createdBy,
         status:'ACTIVE',
      }).returning()
@@ -206,7 +206,7 @@ export class AdminRepository {
 
         const owner = ownerCompany[0]
          if (!owner) {
-      throw new Error("Active owner membership not found");
+      throw new AppError(404, "Active owner membership not found");
     }
         const archivedProjects = await tx
             .select()
@@ -217,7 +217,7 @@ export class AdminRepository {
             ));
 
         if (archivedProjects.length >= 10) {
-            throw new Error("Maximum archived project limit reached");
+            throw new AppError(403, "Maximum archived project limit reached");
         }
          const updatedRows = await tx
         .update(projects)
@@ -247,7 +247,7 @@ export class AdminRepository {
 
         const owner = ownerCompany[0]
          if (!owner) {
-      throw new Error("Active owner membership not found");
+      throw new AppError(404, "Active owner membership not found");
     }
         const activeProjects = await tx
             .select()
@@ -258,7 +258,7 @@ export class AdminRepository {
             ));
 
         if (activeProjects.length >= 10) {
-            throw new Error("Maximum active project limit reached");
+            throw new AppError(403, "Maximum active project limit reached");
         }
          const updatedRows = await tx
         .update(projects)
@@ -287,7 +287,7 @@ export class AdminRepository {
 
         const owner = ownerCompany[0]
          if (!owner) {
-      throw new Error("Active owner membership not found");
+      throw new AppError(404, "Active owner membership not found");
     }
        
          const deletedRows = await tx
@@ -319,7 +319,7 @@ export class AdminRepository {
 
         const owner = ownerCompany[0]
          if (!owner) {
-      throw new Error("Active owner membership not found");
+      throw new AppError(404, "Active owner membership not found");
     }
        
          const reArchiveRows = await tx
@@ -347,7 +347,7 @@ export class AdminRepository {
         ))
         return result
     }
-    static async editProject(userId:string,projectId:string,name:string,key:string,description:string,inviteCode:string){
+    static async editProject(userId:string,input:editProject){
         return await db.transaction(async (tx)=>{
             const ownerCompany = await tx.select()
             .from(companyMembers).
@@ -360,16 +360,13 @@ export class AdminRepository {
 
             const owner = ownerCompany[0]
             if (!owner) {
-                throw new Error("Owner was not found to proceed ");
+                throw new AppError(404,"Owner was not found to proceed ");
             }
             const editedProject = await tx.update(projects).set({
-                name:name,
-                key:key,
-                description:description,
-                inviteCode:inviteCode,
+               ...input,
                 updatedAt:new Date()
             }).where(and(
-                eq(projects.id,projectId),
+                eq(projects.id,input.projectId),
                 eq(projects.companyId,owner.companyId),
                 eq(projects.status,'ACTIVE')
             )).returning()
@@ -390,7 +387,7 @@ export class AdminRepository {
         const projectRow = project[0];
 
         if (!projectRow) {
-            throw new Error("Project not found");
+            throw new AppError(404,"Project not found");
         }
 
         const addProject = await tx
@@ -405,7 +402,7 @@ export class AdminRepository {
             .returning();
 
         if (!addProject[0]) {
-            throw new Error("You are already a member of this project");
+            throw new AppError(409,"You are already a member of this project");
         }
 
         return {

@@ -2,6 +2,9 @@ import { db } from "../db";
 import { companies, companyInviteLinks, companyMembers } from "../db/company";
 import {users} from "../db/schema";
 import { and, eq, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import { CreateCompany } from "../service/company.service";
+import { AppError } from "../utils/app.error";
+import { ActiveMembership, Membership, newCompany } from "../utils/responseType";
 
 export class CompanyRepository {
    static async getDetails(userId:string){
@@ -24,13 +27,17 @@ export class CompanyRepository {
         return result[0]??null
     }
     static async pendingUser(userId:string,companyId:string){
-        const result = await db.insert(companyMembers).values({
-         companyId,
-         userId,
-         role:'MEMBER',
-         status:'PENDING',
-        }).returning({status:companyMembers.status})
-        return result 
+       const result = await db
+        .insert(companyMembers)
+        .values({
+            companyId,
+            userId,
+            role: 'MEMBER',
+            status: 'PENDING',
+        })
+        .returning()
+
+        return result
     }
     static async getMembershipForCompany(userId: string, companyId: string) {
         const result = await db
@@ -44,7 +51,7 @@ export class CompanyRepository {
 
         return result[0] ?? null;
     }
-    static async getMembership(userId: string) {
+    static async getMembership(userId: string):Promise<Membership | null> {
   const result = await db
     .select({
       membershipId: companyMembers.id,
@@ -61,21 +68,17 @@ export class CompanyRepository {
 
   return result[0] ?? null;
 }
-   static async createCompany(userId:string,name:string,slug:string,domain:string,description:string,logoUrl:string){
+   static async createCompany(userId:string,input:CreateCompany):Promise<newCompany>{
     return db.transaction(async(tx)=>{
         const now = new Date();
         const [newCompany] = await tx.insert(companies).values({
-            name,
-            slug,
-            domain,
-            description,
-            logoUrl,
+            ...input,
             createdBy: userId,
             createdAt: now,
         }).returning();
 
         if (!newCompany) {
-            throw new Error("Company could not be created");
+            throw new AppError(403,"Company could not be created");
         }
 
         await tx.insert(companyMembers).values({
@@ -89,7 +92,7 @@ export class CompanyRepository {
         return newCompany;
     });
    }
-   static async getActiveMembership(userId:string){
+   static async getActiveMembership(userId:string):Promise<ActiveMembership | null>{
     const result = await db.select({
         membershipId: companyMembers.id,
         companyId: companies.id,

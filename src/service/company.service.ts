@@ -2,6 +2,11 @@ import { CompanyRepository } from "../repository/company.repository"
 import jwt from "jsonwebtoken";
 import { NotificationService } from "./notification.service";
 import { SessionService } from "./session.service";
+import z from "zod";
+import { createCompanySchema } from "../schema/companySchema";
+import { AppError } from "../utils/app.error";
+
+export type CreateCompany = z.infer<typeof createCompanySchema>
 export class CompanyService {
    static async getDetails(userId:string){
     const result = await CompanyRepository.getDetails(userId)
@@ -36,11 +41,11 @@ export class CompanyService {
         }
     }
    }
-   static async createCompany(userId:string,name:string,slug:string,domain:string,description:string,logoUrl:string){
-    const result = await CompanyRepository.createCompany(userId,name,slug,domain,description,logoUrl)
+   static async createCompany(userId:string,input:CreateCompany){
+    const result = await CompanyRepository.createCompany(userId,input)
     const jwtSecret = process.env.JWT_SECRET;
             if (!jwtSecret) {
-            throw new Error("JWT_SECRET is not configured.");
+            throw new AppError(500,"JWT_SECRET is not configured.");
        }
        const token = jwt.sign(
          { id: userId, companyId: result.id, purpose: "authenticated-session" },
@@ -57,7 +62,7 @@ export class CompanyService {
    static async joinCompany(userId:string,tokenHash:string){
     const findCompany = await CompanyRepository.findCompany(tokenHash)
     if (!findCompany) {
-        throw new Error("Companys invitation link was not found !");
+        throw new AppError(404,"Companies invitation link was not found !");
     }
     const companyId = findCompany.companyId
 
@@ -65,8 +70,8 @@ export class CompanyService {
         await CompanyRepository.getMembershipForCompany(userId, companyId);
 
     if (existingMembership?.status === "REJECTED") {
-        throw new Error(
-            "Your invitation request was rejected. Please try again later."
+        throw new AppError(
+            403,"Your invitation request was rejected. Please try again later."
         );
     }
 
@@ -75,7 +80,7 @@ export class CompanyService {
     }
 
     if (existingMembership?.status === "ACTIVE") {
-        throw new Error("You are already a member of this company.");
+        throw new AppError(409,"You are already a member of this company.");
     }
 
     const pendingUser = await CompanyRepository.pendingUser(userId,companyId)

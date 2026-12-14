@@ -133,3 +133,48 @@ export type EditCompany={
  createdAt: Date;
  updatedAt: Date;
 }[]
+
+export type newCompany= {
+ id: string;
+ name: string;
+ createdAt: Date;
+ updatedAt: Date;
+ description: string | null;
+ slug: string;
+ domain: string | null;
+ logoUrl: string | null;
+ createdBy: string;
+}
+export type ActiveMembership = {
+  membershipId: string;
+  companyId: string;
+  companyName: string;
+  companySlug: string;
+  role: "OWNER" | "ADMIN" | "MEMBER";
+  logoUrl: string | null;
+  status: "ACTIVE" | "PENDING" | "REJECTED";
+  firstName: string;
+  lastName: string;
+  email: string;
+  emailVerifiedAt: Date | null;
+  createdAt: Date;
+};
+
+export type Membership = {
+ membershipId: string;
+ companyId: string;
+ companyName: string;
+ companySlug: string;
+ role: "OWNER" | "ADMIN" | "MEMBER";
+ status: "ACTIVE" | "PENDING" | "REJECTED";
+}
+export type Owner= {
+ id: string;
+ companyId: string;
+ userId: string;
+ role: "OWNER" | "ADMIN" | "MEMBER";
+ status: "ACTIVE" | "PENDING" | "REJECTED";
+ joinedAt: Date | null;
+ createdAt: Date;
+ updatedAt: Date;
+}
